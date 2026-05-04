@@ -1,0 +1,449 @@
+:root {
+  --bg-color: #faf9f6;
+  /* Soft warm off-white / beige */
+  --text-primary: #3d3b38;
+  --text-secondary: #8c8882;
+  --memo-bg: #ffffff;
+  --memo-shadow: 0 8px 24px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.02);
+  --accent-color: #bfaea3;
+  --accent-hover: #a69488;
+  --font-main: 'Gowun Dodum', sans-serif;
+  --font-serif: 'Noto Serif KR', serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  font-family: var(--font-main);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  /* Subtle grain texture for the background */
+  background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><filter id="noiseFilter"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noiseFilter)" opacity="0.04"/></svg>');
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* Canvas Area */
+#memo-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* Individual Memo Card */
+.memo-card {
+  position: absolute;
+  background-color: var(--memo-bg);
+  padding: 28px 24px;
+  width: 260px;
+  min-height: 120px;
+  box-shadow: var(--memo-shadow);
+  border-radius: 2px;
+  font-family: var(--font-serif);
+  line-height: 1.7;
+  font-size: 15px;
+  color: var(--text-primary);
+  cursor: pointer;
+  /* Smooth transition for gathering and opacity fading */
+  transition: top 1s cubic-bezier(0.25, 1, 0.5, 1),
+    left 1s cubic-bezier(0.25, 1, 0.5, 1),
+    transform 1s cubic-bezier(0.25, 1, 0.5, 1),
+    opacity 0.5s ease;
+  transform-origin: center center;
+  word-break: break-word;
+  white-space: pre-wrap;
+  user-select: none;
+}
+
+/* For paper texture effect inside memo */
+.memo-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.05" result="noise"/></filter><rect width="100%" height="100%" filter="url(%23n)" opacity="0.1"/></svg>');
+  opacity: 0;
+  /* Opacity of texture increases as it ages */
+  pointer-events: none;
+  z-index: 0;
+}
+
+.memo-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Crumpled class applied via JS */
+.memo-card.crumpled {
+  filter: url(#crumple);
+}
+
+/* Gather Mode Styles */
+.memo-card.gathered {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+  transform: scale(1.2) !important;
+}
+
+.memo-card.gathered:hover {
+  transform: scale(1.25) !important;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+}
+
+
+/* Input Area (screen center) */
+#input-area {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  padding: 30px 40px;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.input-container {
+  flex-grow: 0;
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 16px;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  pointer-events: auto;
+  margin: 0 auto;
+  /* Center horizontally in flex container */
+}
+
+#memo-input {
+  flex-grow: 1;
+  border: none;
+  background: transparent;
+  resize: none;
+  font-family: var(--font-main);
+  font-size: 15px;
+  outline: none;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+#memo-input::placeholder {
+  color: #bbb;
+}
+
+/* Controls Area (bottom) */
+#controls-area {
+  position: absolute;
+  bottom: 30px;
+  left: 0;
+  width: 100%;
+  z-index: 10;
+  display: flex;
+  pointer-events: none;
+  /* Let clicks pass through */
+}
+
+.left-controls {
+  position: fixed;
+  left: 40px;
+  top: 40px;
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+  z-index: 100;
+}
+
+/* Modal */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(250, 249, 246, 0.85);
+  backdrop-filter: blur(12px);
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 1;
+  transition: opacity 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.modal.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.modal-content {
+  width: 100%;
+  max-width: 600px;
+  height: 85vh;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.modal-header {
+  padding: 30px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+  background: #fdfcfb;
+}
+
+.modal-header h2 {
+  font-family: var(--font-serif);
+  font-weight: 300;
+  font-size: 20px;
+  color: var(--text-secondary);
+}
+
+.btn-icon {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: #aaa;
+  transition: color 0.3s ease;
+}
+
+.btn-icon:hover {
+  color: var(--text-primary);
+}
+
+.btn {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--accent-color);
+  color: var(--text-primary);
+  padding: 10px 22px;
+  border-radius: 30px;
+  font-family: var(--font-main);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(5px);
+}
+
+.btn:hover {
+  background: var(--accent-color);
+  color: #fff;
+}
+
+.primary-btn {
+  background: var(--accent-color);
+  color: #fff;
+  border: none;
+}
+
+.primary-btn:hover {
+  background: var(--accent-hover);
+}
+
+/* Expanded Memo Modal */
+.expanded-modal-content {
+  width: 100%;
+  max-width: 800px;
+  height: 80vh;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  animation: expandIn 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@keyframes expandIn {
+  from {
+    transform: scale(0.95) translateY(10px);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+.expanded-header {
+  padding: 20px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+  background: #fdfcfb;
+}
+
+.btn-nav-icon {
+  background: none;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  color: var(--accent-color);
+  transition: all 0.3s ease;
+  padding: 8px 12px;
+}
+
+.btn-nav-icon:hover {
+  color: var(--accent-hover);
+  transform: scale(1.15);
+}
+
+.btn-nav-icon:disabled {
+  color: #ddd;
+  cursor: not-allowed;
+  transform: scale(1);
+}
+
+#expanded-memo-text {
+  flex-grow: 1;
+  padding: 50px;
+  overflow-y: auto;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  line-height: 2;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.expanded-footer {
+  padding: 20px 30px;
+  border-top: 1px solid rgba(0, 0, 0, 0.03);
+  background: #fdfcfb;
+  text-align: right;
+}
+
+.expanded-date {
+  font-size: 13px;
+  color: #999;
+  font-family: var(--font-main);
+}
+
+#forgotten-list {
+  flex-grow: 1;
+  overflow-y: auto;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.empty-state {
+  text-align: center;
+  color: #ccc;
+  font-size: 14px;
+  margin-top: 50px;
+}
+
+.forgotten-item {
+  padding-bottom: 30px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+  animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.forgotten-date {
+  font-size: 12px;
+  color: #bbb;
+  margin-bottom: 12px;
+  letter-spacing: 0.5px;
+}
+
+.forgotten-text {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.8;
+  color: #555;
+  white-space: pre-wrap;
+}
+
+/* Debug Panel */
+#debug-panel {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 15px;
+  border-radius: 12px;
+  font-size: 12px;
+  z-index: 50;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 250px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+#debug-panel input[type="range"] {
+  width: 100%;
+}
+
+#debug-panel small {
+  color: #888;
+}
+
+#gather-hint {
+  position: absolute;
+  top: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.8);
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-family: var(--font-main);
+  font-size: 14px;
+  color: var(--text-secondary);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  backdrop-filter: blur(5px);
+  z-index: 50;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.5s ease;
+}
+
+#gather-hint.hidden {
+  opacity: 0;
+}
