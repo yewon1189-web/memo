@@ -1,8 +1,8 @@
 import './style.css';
 
 // --- Constants & Config ---
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000; 
-const FADE_START_MS = 1 * 24 * 60 * 60 * 1000; 
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const FADE_START_MS = 1 * 24 * 60 * 60 * 1000;
 
 // --- State ---
 let memos = [];
@@ -34,23 +34,23 @@ function getCurrentTime() {
 
 function getRandomTransform() {
     const padding = 50;
-    const maxX = window.innerWidth - 300 - padding; 
+    const maxX = window.innerWidth - 300 - padding;
     const maxY = window.innerHeight - 200 - padding;
-    
+
     const x = Math.max(padding, Math.random() * maxX);
     const y = Math.max(padding, Math.random() * maxY);
-    
+
     const rotation = (Math.random() - 0.5) * 30;
-    
+
     return { x, y, rotation };
 }
 
 function addMemo() {
     const text = input.value.trim();
     if (!text) return;
-    
+
     const { x, y, rotation } = getRandomTransform();
-    
+
     const newMemo = {
         id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
         text: text,
@@ -61,15 +61,15 @@ function addMemo() {
         zIndex: memos.length + 1,
         isForgotten: false
     };
-    
+
     memos.push(newMemo);
     input.value = '';
-    
+
     // If we are currently gathered, push new memo to top of stack
     if (isGathered) {
         gatheredOrder.push(newMemo.id);
     }
-    
+
     renderMemos();
 }
 
@@ -84,35 +84,35 @@ function renderMemos() {
 
     memos.forEach(memo => {
         let card = document.querySelector(`.memo-card[data-id="${memo.id}"]`);
-        
+
         if (!card) {
             card = document.createElement('div');
             card.className = 'memo-card';
             card.dataset.id = memo.id;
-            
+
             const content = document.createElement('div');
             content.className = 'memo-content';
             content.textContent = memo.text;
             card.appendChild(content);
-            
+
             canvas.appendChild(card);
         }
-        
+
         if (isGathered) {
-            const centerX = window.innerWidth / 2 - 130; 
-            const centerY = window.innerHeight / 2 - 60; 
-            
+            const centerX = window.innerWidth / 2 - 130;
+            const centerY = window.innerHeight / 2 - 60;
+
             // To make them look like a stack, slight random offsets based on ID string
-            const pseudoRandom = parseInt(memo.id.substring(memo.id.length-3), 36);
+            const pseudoRandom = parseInt(memo.id.substring(memo.id.length - 3), 36);
             const offsetX = ((pseudoRandom % 40) - 20);
             const offsetY = (((pseudoRandom * 7) % 40) - 20);
             const gatherRotation = ((pseudoRandom % 20) - 10);
-            
+
             card.style.left = `${centerX + offsetX}px`;
             card.style.top = `${centerY + offsetY}px`;
             card.style.transform = `rotate(${gatherRotation}deg)`;
             card.classList.add('gathered');
-            
+
             // Set z-index based on gatheredOrder array position
             const zIdx = gatheredOrder.indexOf(memo.id);
             card.style.zIndex = 200 + zIdx;
@@ -124,13 +124,13 @@ function renderMemos() {
             card.style.zIndex = memo.zIndex;
         }
     });
-    
+
     updateVisualStates();
 }
 
 function updateVisualStates() {
     const currentTime = getCurrentTime();
-    
+
     memos.forEach(memo => {
         const ageMs = currentTime - memo.createdAt;
         const card = document.querySelector(`.memo-card[data-id="${memo.id}"]`);
@@ -145,14 +145,14 @@ function updateVisualStates() {
             const opacity = 1 - (fadeProgress * 0.9);
             card.style.opacity = opacity;
             card.style.color = `rgba(61, 59, 56, ${1 - fadeProgress * 0.5})`;
-            
+
             if (fadeProgress > 0.3) {
                 card.classList.add('crumpled');
             } else {
                 card.classList.remove('crumpled');
             }
         }
-        
+
         if (ageMs >= SEVEN_DAYS_MS) {
             forgetMemo(memo.id);
         }
@@ -165,11 +165,11 @@ function forgetMemo(id) {
         const memo = memos.splice(index, 1)[0];
         memo.isForgotten = true;
         forgottenMemos.push(memo);
-        
+
         // Remove from gatheredOrder if it exists
         const gIdx = gatheredOrder.indexOf(id);
         if (gIdx > -1) gatheredOrder.splice(gIdx, 1);
-        
+
         renderMemos();
         updateForgottenUI();
     }
@@ -177,24 +177,24 @@ function forgetMemo(id) {
 
 function updateForgottenUI() {
     forgottenCountSpan.textContent = forgottenMemos.length;
-    
+
     const sorted = [...forgottenMemos].sort((a, b) => a.createdAt - b.createdAt);
-    
+
     forgottenList.innerHTML = '';
-    
+
     if (sorted.length === 0) {
         forgottenList.innerHTML = '<div class="empty-state">아직 완전히 잊혀진 기억이 없습니다.</div>';
         return;
     }
-    
+
     sorted.forEach(memo => {
         const item = document.createElement('div');
         item.className = 'forgotten-item';
-        
+
         const dateStr = new Date(memo.createdAt).toLocaleDateString('ko-KR', {
             year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
         });
-        
+
         item.innerHTML = `
             <div class="forgotten-date">${dateStr}에 남김</div>
             <div class="forgotten-text">${memo.text}</div>
@@ -278,16 +278,16 @@ window.addEventListener('resize', () => {
 });
 
 timeTravelSlider.addEventListener('input', (e) => {
-    const value = parseInt(e.target.value); 
+    const value = parseInt(e.target.value);
     simulatedTimeOffset = (value / 100) * SEVEN_DAYS_MS;
-    
+
     if (value === 0) {
         timeDisplay.textContent = "현재";
     } else {
         const days = (simulatedTimeOffset / (24 * 60 * 60 * 1000)).toFixed(1);
         timeDisplay.textContent = `+${days}일`;
     }
-    
+
     updateVisualStates();
 });
 
